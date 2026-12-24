@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · Zombie Subscription Compound Leak</title>
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #362 · Strange money & economic traps</div>
+  <h1>Dial monthly leak ($), years & investment return (%)</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Forgotten monthly total ($) <span class="v" id="l-m"></span></label><input id="r-m" type="range" min="10" max="200" step="10" value="60"></div>
+<div class="ctl"><label>Years unchecked <span class="v" id="l-y"></span></label><input id="r-y" type="range" min="5" max="35" step="5" value="20"></div>
+<div class="ctl"><label>Annual return r (%) <span class="v" id="l-r"></span></label><input id="r-r" type="range" min="0" max="10" step="1" value="7"></div></aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Cash spent vs. compounded opportunity cost over horizon</h3>
+      <div id="cc"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { annuityFv } from './js/model.js';
+renderChrome({ brandMain: "$15/mo Forgot \u2260 $15", brandSub: "Opportunity-Cost Compounding", repo: "https://github.com/sanh2o/subscription-zombie-leak-compound-tax", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'calc', footerHtml: '<span>Zero-LLM browser math</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rm=document.getElementById('r-m'), ry=document.getElementById('r-y'), rr=document.getElementById('r-r');
+function render(){
+  const m=+rm.value, y=+ry.value, r=+rr.value, a=annuityFv(m,y,r);
+  document.getElementById('l-m').textContent=`$${m}/mo`;
+  document.getElementById('l-y').textContent=`${y} yr`;
+  document.getElementById('l-r').textContent=`${r}%`;
+  document.getElementById('ck').innerHTML=`<div class="kpi"><b>$${a.cash.toLocaleString()}</b><span>Nominal cash paid</span></div><div class="kpi warn"><b>$${Math.round(a.fv).toLocaleString()}</b><span>Compounded wealth lost</span></div><div class="kpi"><b>$${Math.round(a.lostGrowth).toLocaleString()}</b><span>Lost investment gain</span></div><div class="kpi"><b>${(a.fv/a.cash).toFixed(2)}×</b><span>Compound multiplier</span></div>`;
+  const host=clear(document.getElementById('cc')),W=560,H=145,sx=scale(0,Math.max(1000,a.fv)*1.15,120,W-65);
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},host);
+  [['Cash paid',a.cash,COL.ochre],['7%+ Opp. Cost',a.fv,COL.terra]].forEach(([l,v,c],i)=>{const yy=28+i*48;text(g,112,yy+18,l,{'text-anchor':'end','font-size':11});svg('rect',{x:120,y:yy,width:Math.max(3,sx(v)-120),height:28,rx:3,fill:c},g);text(g,sx(v)+6,yy+19,`$${(v/1000).toFixed(1)}k`,{class:'lbl'});});
+}
+[rm,ry,rr].forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

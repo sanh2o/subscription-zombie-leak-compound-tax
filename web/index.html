@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Zombie Subscription Compound Leak</title>
+<meta name="description" content="How much future wealth do 4 forgotten $15/month subscriptions silently burn over 20 years?">
+<meta property="og:title" content="Zombie Subscription Compound Leak">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #362 · Strange money & economic traps · FinanceAtlas · US / CA / GB / IN</div>
+  <h1>How much future wealth do 4 forgotten $15/month subscriptions silently burn over 20 years?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>20-year wealth lost ($) from forgotten monthly subscriptions (7% annual return)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Just $60/mo in unused apps ($14,400 cash) grows to over $31,200 in lost compounded investments over 20 years.</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Forgotten-subscription wealth drain (20 years)</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { annuityFv } from './js/model.js';
+renderChrome({ brandMain: "$15/mo Forgot \u2260 $15", brandSub: "Opportunity-Cost Compounding", repo: "https://github.com/sanh2o/subscription-zombie-leak-compound-tax", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.bundles.map(b=>({...b,...annuityFv(b.mo,20,7)}));
+document.getElementById('thesis').innerHTML = `Small autopays hide behind monthly mental accounting. Leaving <strong>$60/mo of unused subscriptions</strong> running for 20 years burns <strong>$${rows[2].cash.toLocaleString()} in cash</strong> — and <strong>$${Math.round(rows[2].fv).toLocaleString()} in compounded 7% wealth</strong>.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi"><b>$${Math.round(rows[0].fv).toLocaleString()}</b><span>1 app ($15/mo, 20y)</span></div><div class="kpi"><b>$${Math.round(rows[1].fv).toLocaleString()}</b><span>2 apps ($30/mo, 20y)</span></div><div class="kpi warn"><b>$${Math.round(rows[2].fv).toLocaleString()}</b><span>4 apps ($60/mo, 20y)</span></div><div class="kpi warn"><b>$${Math.round(rows[3].fv).toLocaleString()}</b><span>$120/mo bundle (20y)</span></div>`;
+const W=680, H=195, sx=scale(0, rows[3].fv*1.18, 215, W-80);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=18+i*42, wc=sx(r.cash)-215, wg=sx(r.lostGrowth)-215;text(g,207,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:215,y:y+2,width:wc,height:24,rx:2,fill:COL.ochre},g);svg('rect',{x:215+wc,y:y+2,width:wg,height:24,rx:2,fill:COL.terra},g);text(g,215+wc+wg+6,y+18,`$${(r.fv/1000).toFixed(1)}k`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>Cash: $${r.cash.toLocaleString()} · Lost growth: $${Math.round(r.lostGrowth).toLocaleString()}`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Bundle</th><th class="num">Monthly</th><th class="num">Cash (20y)</th><th class="num">7% FV (20y)</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">$${r.mo}</td><td class="num">$${r.cash.toLocaleString()}</td><td class="num">$${Math.round(r.fv).toLocaleString()}</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>

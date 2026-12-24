@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { annuityFv } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('4 subscription bundles listed', () => assert.equal(data.bundles.length, 4));
+test('zero rate returns exact cash sum', () => assert.equal(annuityFv(60, 20, 0).fv, 14400));
+test('$60/mo @ 7% for 20 yrs exceeds $31k', () => assert.ok(annuityFv(60, 20, 7).fv > 31000));
+test('fv strictly > cash for positive rate', () => assert.ok(annuityFv(30, 10, 7).fv > annuityFv(30, 10, 7).cash));
+test('scales linearly with monthly amount', () => assert.ok(Math.abs(annuityFv(120, 20, 7).fv / annuityFv(60, 20, 7).fv - 2) < 1e-9));
+test('longer horizon increases multiplier fv/cash', () => { const a=annuityFv(50,10,7), b=annuityFv(50,30,7); assert.ok(b.fv/b.cash > a.fv/a.cash); });
+test('lostGrowth = fv - cash', () => { const r = annuityFv(60, 20, 7); assert.ok(Math.abs(r.lostGrowth - (r.fv - r.cash)) < 1e-9); });
+test('zero years gives zero', () => assert.equal(annuityFv(60, 0, 7).fv, 0));
+test('$120/mo @ 7% for 20 yrs > $62k', () => assert.ok(annuityFv(120, 20, 7).fv > 62000));
+test('higher rate increases fv', () => assert.ok(annuityFv(60, 20, 9).fv > annuityFv(60, 20, 5).fv));
+test('bundles sorted ascending', () => { for(let i=0;i<3;i++) assert.ok(data.bundles[i].mo < data.bundles[i+1].mo); });
+test('all monthly amounts positive', () => data.bundles.forEach(b => assert.ok(b.mo > 0)));
